@@ -6,7 +6,7 @@
   <link href="https://yumi1.top/atom.xml" rel="self"/>
   
   <link href="https://yumi1.top/"/>
-  <updated>2025-08-04T14:39:48.987Z</updated>
+  <updated>2026-03-12T21:46:20.326Z</updated>
   <id>https://yumi1.top/</id>
   
   <author>
@@ -15,6 +15,35 @@
   </author>
   
   <generator uri="https://hexo.io/">Hexo</generator>
+  
+  <entry>
+    <title>我写了个 TeamSpeak 音乐机器人：TSBot</title>
+    <link href="https://yumi1.top/netease-tsbot-recommend/"/>
+    <id>https://yumi1.top/netease-tsbot-recommend/</id>
+    <published>2026-03-12T21:42:00.000Z</published>
+    <updated>2026-03-12T21:46:20.326Z</updated>
+    
+    <content type="html"><![CDATA[<h2 id="写在前面">写在前面</h2><p><a href="https://github.com/yichen11818/NeteaseTSBot">NeteaseTSBot</a> 一个基于 TeamSpeak 的音乐机器人;</p><p>之前常见的组合基本都是：</p><ul><li><code>TS3AudioBot</code></li><li><code>NeteaseCloudMusicApi</code></li><li>一些第三方插件</li></ul><p>问题是那套东西后面越来越难维护，尤其是我之前用的那套 <code>NeteaseCloudMusicApi</code> 相关方案，后面连项目都弄丢了，也没有新版能继续用。继续在老东西上修修补补没太大意义，所以我就自己重新写了一套。</p><p>先放地址：</p><ul><li>GitHub：<a href="https://github.com/yichen11818/NeteaseTSBot">https://github.com/yichen11818/NeteaseTSBot</a></li><li>在线演示：<a href="http://wyy.infam.top/">http://wyy.infam.top/</a></li></ul><div class="img-wrap"><div class="img-bg"><img class="img" src="/image/netease-tsbot/preview-1.png"/></div></div><h2 id="这个项目是干嘛的">这个项目是干嘛的</h2><p><code>TSBot</code> 是一个基于 TeamSpeak 的音乐机器人，<code>voice-service</code> 主客户端连接现在已经支持 TS6。</p><p>目前主要提供这些东西：</p><ul><li><strong>TeamSpeak 语音播放</strong></li><li><strong>播放队列和基础控制</strong>，比如暂停、继续、上一首、下一首、音量、随机、循环</li><li><strong>网易云音乐搜索 / 歌单 / 喜欢 / 歌词</strong>，通过外部 <code>NeteaseCloudMusicApi</code> 服务接入</li><li><strong>QQ 音乐搜索 / 歌单 / 歌词 / 播放链接</strong>，后端内建适配</li><li><strong>Web 控制台</strong>，用来搜索、管理队列、看歌词和做一些设置</li></ul><p>不是单纯只靠命令的 bot，我这里单独做了网页控制台，日常操作会方便很多。</p><h2 id="项目结构">项目结构</h2><p>这个项目现在分成 3 个部分：</p><ul><li><code>backend/</code>：Python / FastAPI 后端，负责队列、搜索、网易云与 QQ 音乐接口、控制语音服务</li><li><code>voice-service/</code>：Rust 语音服务，负责连接 TeamSpeak、播放音频，并通过 gRPC 给后端调用</li><li><code>web/</code>：Vue3 + Vite 前端，用来做 Web 控制台</li></ul><p>整体关系大概是这样：</p><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">[web (Vue3)]  &lt;--HTTP--&gt;  [backend (FastAPI)]  &lt;--gRPC--&gt;  [voice-service (Rust)]  --&gt;  TeamSpeak (TS3/TS6)</span><br><span class="line">                                |</span><br><span class="line">                                | HTTP</span><br><span class="line">                                v</span><br><span class="line">                       [NeteaseCloudMusicApi]</span><br></pre></td></tr></table></figure><h2 id="为什么要这样拆">为什么要这样拆</h2><p>这个项目一开始就是冲着“解耦性”去做。</p><p>主要解决：</p><ul><li><strong>语音和业务解耦</strong>：<code>voice-service</code> 只负责连接 TeamSpeak 和播放音频，通过 gRPC 暴露控制接口</li><li><strong>网易云作为可替换依赖</strong>：后端通过 <code>TSBOT_NETEASE_API_BASE</code> 对接外部 <code>NeteaseCloudMusicApi</code>，以后要换实现也比较好改</li><li><strong>前后端和语音服务独立迭代</strong>：哪一层出问题就查哪一层，不至于一个地方坏了全都跟着炸</li></ul><p>这个东西本质上不是为了“堆功能”，主要还是为了后面能继续维护。</p><div class="img-wrap"><div class="img-bg"><img class="img" src="/image/netease-tsbot/preview-2.png"/></div></div><h2 id="目前支持">目前支持</h2><h3 id="TeamSpeak-TS6">TeamSpeak / TS6</h3><ul><li><code>voice-service</code> 的主客户端连接已经适配 TeamSpeak 服务器登录、进频道、收发文字消息和音频播放</li><li>当前可用于 TS3 / TS6 服务器</li><li>代码里还保留了一条 legacy <code>ServerQuery</code> fallback，只是做一些旧兼容，不是 TS6 的 HTTP(S) Query 接口</li></ul><h3 id="网易云音乐">网易云音乐</h3><p>这里不直接调网易云官方接口，而是通过自己部署的 <code>NeteaseCloudMusicApi</code> 服务转发。</p><p>所以如果你要用网易云这部分，需要自己准备：</p><ul><li><code>NeteaseCloudMusicApi</code></li><li><code>TSBOT_NETEASE_API_BASE</code></li></ul><h3 id="QQ-音乐">QQ 音乐</h3><p>QQ 音乐这边不需要额外部署独立 API 服务，后端已经内建了适配。</p><p>目前已经做了：</p><ul><li>搜索</li><li>歌曲详情</li><li>歌单详情</li><li>歌词</li><li>专辑 / 歌手 / MV 信息</li></ul><p>有些依赖登录态的能力，比如用户歌单或者更稳定的播放链接，还是需要vip Cookie，而且cookie几天就刷新,目前没找到办法。</p><h3 id="Web-控制台">Web 控制台</h3><p>前端：</p><ul><li>搜索歌曲</li><li>浏览歌单</li><li>管理播放队列</li><li>控制播放状态</li><li>看歌词</li><li>设置 Cookie 或一些平台配置</li></ul><h2 id="系统要求">系统要求</h2><ul><li><strong>Linux</strong>，推荐 Ubuntu 20.04+</li><li><strong>Python</strong>: 3.8+</li><li><strong>Node.js</strong>: 16+</li><li><strong>Rust</strong>: 1.70+</li></ul><p>音乐源：</p><ul><li><strong>网易云音乐</strong>：需要单独部署 <code>NeteaseCloudMusicApi</code></li><li><strong>QQ 音乐</strong>：后端内建适配，但部分登录态能力需要管理员 Cookie</li></ul><h2 id="部署这块">部署这块</h2><p>这篇不展开写部署步骤，仓库里已经放了这些文档：</p><ul><li><code>HOWTOSTART.md</code>：部署和运行说明</li><li><code>LOGGING.md</code>：日志系统说明</li><li><code>web/README.md</code>：前端相关说明</li></ul><p>另外也放了常见的启动脚本，像：</p><ul><li><code>nohup-start.sh</code></li><li><code>nohup-stop.sh</code></li><li><code>nohup-status.sh</code></li></ul><p>如果后面有空我再单独写一篇部署记录。</p><h2 id="最后">最后</h2><p>目前这个项目还在继续改，后面大概还是会往下面这些方向补：</p><ul><li>前端体验</li><li>平台适配</li><li>部署流程</li><li>一些历史兼容问题</li></ul><p>不多说，地址再放一次：</p><ul><li>GitHub：<a href="https://github.com/yichen11818/NeteaseTSBot">https://github.com/yichen11818/NeteaseTSBot</a></li><li>Demo：<a href="http://wyy.infam.top/">http://wyy.infam.top/</a></li></ul>]]></content>
+    
+    
+    <summary type="html">介绍一下我自己写的一个 TeamSpeak 音乐机器人项目 TSBot，包括项目用途、整体结构、目前支持的功能和部署时需要注意的地方。</summary>
+    
+    
+    
+    <category term="项目介绍" scheme="https://yumi1.top/categories/%E9%A1%B9%E7%9B%AE%E4%BB%8B%E7%BB%8D/"/>
+    
+    
+    <category term="开源项目" scheme="https://yumi1.top/tags/%E5%BC%80%E6%BA%90%E9%A1%B9%E7%9B%AE/"/>
+    
+    <category term="TeamSpeak" scheme="https://yumi1.top/tags/TeamSpeak/"/>
+    
+    <category term="音乐机器人" scheme="https://yumi1.top/tags/%E9%9F%B3%E4%B9%90%E6%9C%BA%E5%99%A8%E4%BA%BA/"/>
+    
+    <category term="网易云音乐" scheme="https://yumi1.top/tags/%E7%BD%91%E6%98%93%E4%BA%91%E9%9F%B3%E4%B9%90/"/>
+    
+    <category term="QQ音乐" scheme="https://yumi1.top/tags/QQ%E9%9F%B3%E4%B9%90/"/>
+    
+  </entry>
   
   <entry>
     <title>微信读书客户端 逆向 api文档-3</title>
@@ -565,33 +594,6 @@
     <category term="tree" scheme="https://yumi1.top/tags/tree/"/>
     
     <category term="recursion" scheme="https://yumi1.top/tags/recursion/"/>
-    
-  </entry>
-  
-  <entry>
-    <title>大学网课自动播放-2.学习通作业自动答题 | 智慧树</title>
-    <link href="https://yumi1.top/school-chaoxing-class-2/"/>
-    <id>https://yumi1.top/school-chaoxing-class-2/</id>
-    <published>2024-05-28T05:35:18.000Z</published>
-    <updated>2024-11-13T13:11:38.513Z</updated>
-    
-    <content type="html"><![CDATA[<h2 id="写在最前">写在最前</h2><div class="tip "><p>此贴仅为技术研究分析,请勿将此教程用于贩卖,使用程序造成的后果自行承担</p></div><div class="note success modern"><p>摆脱学校布置的无用网课 释放垃圾时间(<a href="https://www.bilibili.com/">bilibili</a>,<a href="https://www.icourse163.org/">MOOC</a>,<a href="https://www.youtube.com/">YouTube</a>上有优质课程资源)</p></div><div class="site-card-group"><a class="site-card" href="https://www.yumi1.top/windows-optimize-1/#3-%E6%B5%8F%E8%A7%88%E5%99%A8%E6%89%A9%E5%B1%95%E5%AE%89%E8%A3%85"><div class="img"><img src="/image/src2.png"/></div><div class="info"><img src="/image/yumi.png"/><span class="title">3.浏览器拓展安装</span><span class="desc">yumi</span></div></a><a class="site-card" href="https://www.yumi1.top/school-chaoxing-class/"><div class="img"><img src="/image/background.jpeg"/></div><div class="info"><img src="/image/yumi.png"/><span class="title">网课自动播放-1</span><span class="desc">yumi</span></div></a></div><h2 id="前置条件">前置条件</h2><ol><li><p>edge浏览器</p></li><li><p>打开拓展 开启开发者模式</p></li></ol><div class="img-wrap"><div class="img-bg"><img class="img" src="/image/../image/school-chaoxing-class-2/2024-11-13-21-11-05.png"/></div></div><div class="img-wrap"><div class="img-bg"><img class="img" src="/image/../image/school-chaoxing-class-2/2024-11-13-21-11-30.png"/></div></div><ol start="3"><li>安装<a href="https://microsoftedge.microsoft.com/addons/detail/%E7%AF%A1%E6%94%B9%E7%8C%B4/iikmkjmpaadaobahmlepeloendndfphd">篡改猴</a> (油猴)       <img no-lazy class="inline" src="/image/4.png" style="height:40px;"/><br>(又名Tampermonkey/油猴) 以下称油猴 <a class="btn-beautify outline blue larger" href="https://microsoftedge.microsoft.com/addons/detail/%E7%AF%A1%E6%94%B9%E7%8C%B4/iikmkjmpaadaobahmlepeloendndfphd" title="下载链接"><i class="fa-solid fa-download"></i><span>下载链接</span></a></li></ol><p>油猴安装可见:<br><a href="https://www.yumi1.top/windows-optimize-1/#3-%E6%B5%8F%E8%A7%88%E5%99%A8%E6%89%A9%E5%B1%95%E5%AE%89%E8%A3%85">浏览器拓展安装</a></p><h2 id="一-学习通作业自动答题">一.学习通作业自动答题</h2><ol><li>安装脚本<br>FCQ网课通助手[全网题库][通用智能适配答题][刷课] <a class="btn-beautify outline} 2. 在弹出的页面中点击安装即可 3. 打开学习通 在右上角开启脚本 {% image /image/../image/school-chaoxing-class-2/2024-05-28-13-28-24.png" href="https://greasyfork.org/zh-CN/scripts/477942-fcq%E7%BD%91%E8%AF%BE%E9%80%9A%E5%8A%A9%E6%89%8B-%E5%85%A8%E7%BD%91%E9%A2%98%E5%BA%93-%E9%80%9A%E7%94%A8%E6%99%BA%E8%83%BD%E9%80%82%E9%85%8D%E7%AD%94%E9%A2%98-%E5%88%B7%E8%AF%BE" title="安装链接"><i class="fa-solid fa-download"></i><span>安装链接</span></a></li></ol><div class="img-wrap"><div class="img-bg"><img class="img" src="/image/../image/school-chaoxing-class-2/2024-05-28-13-29-10.png"/></div></div><p>这个脚本的网页适配比较广,不用的时候可以在油猴中关闭</p><ol start="4"><li>刷新网页后在右下角看见如下图标即为开启</li></ol><div class="tip "><p>如果没看到脚本界面可以试试按del</p></div><div class="img-wrap"><div class="img-bg"><img class="img" src="/image/../image/school-chaoxing-class-2/2024-05-28-13-31-29.png"/></div></div><ol start="5"><li>进入作业界面点击自动做题即可</li></ol><div class="img-wrap"><div class="img-bg"><img class="img" src="/image/../image/school-chaoxing-class-2/2024-05-28-13-38-37.png"/></div></div><p><strong>他家题库很全,答题可以识图,是目前最好用的答题脚本,可以考虑买,5000积分够用好久了</strong></p><div class="tip "><p>设置界面可以购买题库,购买时有账户切换选项 <font color=red>账户与学习通账户绑定,其他账户不能使用,通用账户则通用</font></p><div class="img-wrap"><div class="img-bg"><img class="img" src="/image/../image/school-chaoxing-class-2/2024-05-29-02-08-53.png"/></div></div></div><h2 id="二-学习通网课自动播放">二.学习通网课自动播放</h2><h3 id="2-1-OCS-网课助手">2.1 OCS 网课助手</h3><p>同样好用 可见<br><a href="https://www.yumi1.top/school-chaoxing-class">大学网课自动播放 1.学习通  OCS</a></p><h3 id="2-2-【超星学习通小助手】【完全免费】视频-章节测试-自动挂机-防清进度-不占资源">2.2 【超星学习通小助手】【完全免费】视频-章节测试|自动挂机|防清进度|不占资源</h3><p>这里我介绍一个正则改的超星脚本 个人感觉比OCS好用</p><a class="btn-beautify outline blue larger" href="https://greasyfork.org/zh-CN/scripts/462748" title="下载链接"><i class="fa-solid fa-download"></i><span>下载链接</span></a><p>同样 安装 打开需要刷课的课程 同时保证没有其他的刷课脚本在运行 需要用时开启即可</p><div class="img-wrap"><div class="img-bg"><img class="img" src="/image/../image/school-chaoxing-class-2/2024-05-28-13-54-19.png"/></div></div><p>优点: <strong>免费</strong> <strong>挂机</strong> <strong>不占资源</strong></p><h2 id="三-智慧树">三.智慧树</h2><div class="img-wrap"><div class="img-bg"><img class="img" src="/image/../image/school-chaoxing-class-2/2024-06-03-04-51-43.png"/></div></div><p>OCS助手需要下载app 我没有试过 这里提供FCQ的教程</p><h3 id="3-1-安装脚本">3.1 安装脚本</h3><ol><li>安装脚本<br>FCQ网课通助手[全网题库][通用智能适配答题][刷课] <a class="btn-beautify outline" href="/(https:/tcb-w644nfbyxrttaih-2cpr71dbf4b7-1304481250.tcloudbaseapp.com/extra2.user.js)" title="安装链接"><i class="fa-solid fa-download"></i><span>安装链接</span></a> <a class="btn-beautify outline} 2. 在弹出的页面中点击安装即可 3. 打开学习通 在右上角开启脚本 {% image /image/../image/school-chaoxing-class-2/2024-05-28-13-28-24.png" href="https://greasyfork.org/zh-CN/scripts/477942-fcq%E7%BD%91%E8%AF%BE%E9%80%9A%E5%8A%A9%E6%89%8B-%E5%85%A8%E7%BD%91%E9%A2%98%E5%BA%93-%E9%80%9A%E7%94%A8%E6%99%BA%E8%83%BD%E9%80%82%E9%85%8D%E7%AD%94%E9%A2%98-%E5%88%B7%E8%AF%BE" title="安装链接"><i class="fa-solid fa-download"></i><span>安装链接</span></a></li></ol><div class="img-wrap"><div class="img-bg"><img class="img" src="/image/../image/school-chaoxing-class-2/2024-05-28-13-29-10.png"/></div></div><p>这个脚本的网页适配比较广,不用的时候可以在油猴中关闭</p><ol start="4"><li>刷新网页后在右下角看见如下图标即为开启</li></ol><div class="tip "><p>如果没看到脚本界面可以试试按del</p></div><div class="img-wrap"><div class="img-bg"><img class="img" src="/image/../image/school-chaoxing-class-2/2024-05-28-13-31-29.png"/></div></div><h3 id="3-2-开始刷课">3.2 开始刷课</h3><p>快进两百倍-&gt;完成当前课件视频</p><div class="img-wrap"><div class="img-bg"><img class="img" src="/image/../image/school-chaoxing-class-2/2024-06-03-04-43-09.png"/></div></div><p>然后看到右边变成100%皆可切换下一个视频</p><div class="img-wrap"><div class="img-bg"><img class="img" src="/image/../image/school-chaoxing-class-2/2024-06-03-04-48-09.png"/></div></div><p>这个脚本的章节切换有点问题 自己手动切一下就行 因为脚本加速200倍的原因可能按键较为难按 狂点即可</p><div class="tip "><p>亲测是不会封号,直接刷完也是够及格的,不用担心</p></div><p>建议一次性把课程刷完后再刷平时测试</p><h3 id="3-3-平时测试">3.3 平时测试</h3><p>使用OCS 或者 FCQ都是可以的 注意使用FCQ时记得把刚刚开的200倍速还原<br>这里不再赘述</p><div class="img-wrap"><div class="img-bg"><img class="img" src="/image/../image/school-chaoxing-class-2/2024-06-03-04-51-12.png"/></div></div>]]></content>
-    
-    
-    <summary type="html">摆脱学校布置的无用网课 释放垃圾时间,自动刷课,自动答题,网课助手,油猴,篡改猴,网课答题,网课刷课,网课自动答题,网课自动刷课,网课自动播放,网课自动播放器,网课自动播放脚本,网课自动播放插件,网课自动播放器插件,网课自动播放脚本插件,网课自动播放器脚本,网课自动播放器脚本插件</summary>
-    
-    
-    
-    <category term="大学小技巧" scheme="https://yumi1.top/categories/%E5%A4%A7%E5%AD%A6%E5%B0%8F%E6%8A%80%E5%B7%A7/"/>
-    
-    
-    <category term="school" scheme="https://yumi1.top/tags/school/"/>
-    
-    <category term="油猴" scheme="https://yumi1.top/tags/%E6%B2%B9%E7%8C%B4/"/>
-    
-    <category term="超星" scheme="https://yumi1.top/tags/%E8%B6%85%E6%98%9F/"/>
-    
-    <category term="学习通" scheme="https://yumi1.top/tags/%E5%AD%A6%E4%B9%A0%E9%80%9A/"/>
     
   </entry>
   
