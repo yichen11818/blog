@@ -1,0 +1,97 @@
+/* Twikoo comment area & newest-comments widget polish */
+#post-comment {
+  margin-top: 2rem;
+}
+
+#twikoo {
+  font-size: 0.95rem;
+}
+
+#twikoo .tk-meta-input {
+  gap: 8px;
+}
+
+#twikoo .tk-meta-input .el-input {
+  width: 100%;
+  margin-left: 0 !important;
+}
+
+#twikoo .el-input__inner,
+#twikoo .el-textarea__inner {
+  border-radius: 8px;
+  border-color: rgba(144, 147, 153, 0.28);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+#twikoo .el-input__inner:focus,
+#twikoo .el-textarea__inner:focus {
+  border-color: var(--btn-bg, #49b1f5);
+  box-shadow: 0 0 0 2px rgba(73, 177, 245, 0.16);
+}
+
+#twikoo .el-input-group__prepend {
+  border-radius: 8px 0 0 8px;
+  border-color: rgba(144, 147, 153, 0.28);
+}
+
+#twikoo .el-input-group--prepend .el-input__inner {
+  border-radius: 0 8px 8px 0;
+}
+
+#twikoo .tk-submit .el-button--primary {
+  border-radius: 8px;
+  padding: 8px 18px;
+  font-weight: 500;
+}
+
+#twikoo .tk-comment {
+  padding: 14px 16px;
+  margin-top: 12px;
+  border-radius: 10px;
+  background: rgba(144, 147, 153, 0.05);
+  border: 1px solid rgba(144, 147, 153, 0.12);
+  transition: border-color 0.2s ease;
+}
+
+#twikoo .tk-comment:hover {
+  border-color: rgba(73, 177, 245, 0.35);
+}
+
+#twikoo .tk-replies .tk-comment {
+  background: rgba(144, 147, 153, 0.04);
+  padding: 10px 12px;
+}
+
+#twikoo .tk-avatar {
+  border-radius: 50%;
+}
+
+#twikoo .tk-content {
+  line-height: 1.7;
+  word-break: break-word;
+}
+
+#twikoo .tk-footer {
+  opacity: 0.72;
+  font-size: 0.8rem;
+}
+
+[data-theme='dark'] #twikoo .tk-comment {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme='dark'] #twikoo .el-input__inner,
+[data-theme='dark'] #twikoo .el-textarea__inner,
+[data-theme='dark'] #twikoo .el-input-group__prepend {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* Aside newest-comments card tidy look */
+.card-newest-comments .aside-list-item .content .comment {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.5;
+}
